@@ -1,0 +1,563 @@
+-- ==========================================
+-- DARKNESS HUB | FULL + FIX EDITION (NO OBSIDIAN)
+-- Exploits: Bypass | No Attack | Removals
+-- ==========================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
+
+-- Eski GUI varsa temizle
+if PlayerGui:FindFirstChild("DarkNessHub_UI") then
+    PlayerGui.DarkNessHub_UI:Destroy()
+end
+
+local RemotesFolder = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+local GameData = ReplicatedStorage:FindFirstChild("GameData")
+local FloorValue = GameData and GameData:FindFirstChild("Floor")
+
+local function GetFloorName()
+    return (FloorValue and tostring(FloorValue.Value)) or "Hotel"
+end
+
+-- Tum Ayar Durumlari
+local State = {
+    -- Bypass
+    BypassGiggle = false,
+    BypassDupe = false,
+    BypassEyes = false,
+    BypassLookman = false,
+    BypassGloombatEggs = false,
+    BypassSeekObstructions = false,
+    BypassVacuum = false,
+    BypassKillbricks = false,
+    BypassSeekingWall = false,
+    BypassSnare = false,
+    BypassBanana = false,
+    BypassJeff = false,
+
+    -- No Attack / No Damage (Ayri Bolum)
+    NoAttackScreech = false,
+    NoAttackHalt = false,
+
+    -- Removals (Ayri Bolum)
+    RemoveHalt = false,
+    RemoveDread = false,
+    RemoveA90 = false,
+    RemoveSurge = false,
+}
+
+-- Modulleri guvenli sekilde devre disi birakma / geri yukleme deposu
+local SavedModules = {}
+
+local function ToggleClientModule(moduleNames, disable)
+    local folders = {
+        LocalPlayer:FindFirstChild("PlayerGui"),
+        LocalPlayer:FindFirstChild("PlayerScripts"),
+        ReplicatedStorage,
+    }
+
+    for _, folder in ipairs(folders) do
+        if folder then
+            for _, desc in ipairs(folder:GetDescendants()) do
+                if desc:IsA("ModuleScript") or desc:IsA("LocalScript") then
+                    for _, targetName in ipairs(moduleNames) do
+                        if desc.Name == targetName or string.find(desc.Name:lower(), targetName:lower(), 1, true) then
+                            if disable then
+                                if desc:IsA("LocalScript") then
+                                    if SavedModules[desc] == nil then
+                                        SavedModules[desc] = desc.Disabled
+                                    end
+                                    desc.Disabled = true
+                                elseif desc:IsA("ModuleScript") and desc.Parent then
+                                    if not SavedModules[desc] then
+                                        SavedModules[desc] = desc.Parent
+                                    end
+                                    desc.Parent = nil
+                                end
+                            else
+                                if desc:IsA("LocalScript") and SavedModules[desc] ~= nil then
+                                    desc.Disabled = SavedModules[desc]
+                                    SavedModules[desc] = nil
+                                elseif desc:IsA("ModuleScript") and SavedModules[desc] then
+                                    desc.Parent = SavedModules[desc]
+                                    SavedModules[desc] = nil
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ==========================================
+-- CEKIRDEK MANTIKLAR (BYPASS + NO ATTACK + REMOVALS)
+-- ==========================================
+
+local function ApplyObjectBypass(obj)
+    if not obj or not obj.Parent then return end
+    local name = obj.Name
+
+    -- Bypass Giggle
+    if name == "GiggleCeiling" then
+        local hitbox = obj:FindFirstChild("Hitbox")
+        if hitbox and hitbox:IsA("BasePart") then
+            hitbox.CanTouch = not State.BypassGiggle
+        end
+    end
+
+    -- Bypass Dupe
+    if name == "DoorFake" or name == "FakeDoor" then
+        local hidden = obj:FindFirstChild("Hidden")
+        if hidden and hidden:IsA("BasePart") then
+            hidden.CanTouch = not State.BypassDupe
+        end
+        local lock = obj:FindFirstChild("Lock")
+        if lock and lock:FindFirstChild("UnlockPrompt") then
+            lock.UnlockPrompt.Enabled = not State.BypassDupe
+        end
+    end
+
+    -- Bypass Gloombat Eggs
+    if string.find(name:lower(), "gloom") and string.find(name:lower(), "egg") then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not State.BypassGloombatEggs
+            end
+        end
+    end
+
+    -- Bypass Seek Obstructions & Flood & Bridges
+    if name == "SeekFloodline" or name == "SeekHand" or name == "SeekFire" or string.find(name, "SeekObstruction") then
+        if obj:IsA("BasePart") then
+            obj.CanTouch = not State.BypassSeekObstructions
+            if name == "SeekFloodline" then
+                obj.CanCollide = State.BypassSeekObstructions
+            end
+        end
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not State.BypassSeekObstructions
+                if name == "SeekFloodline" then
+                    p.CanCollide = State.BypassSeekObstructions
+                end
+            end
+        end
+    end
+
+    if name == "Bridge" or name == "SeekBridge" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanCollide = State.BypassSeekObstructions
+                p.Transparency = State.BypassSeekObstructions and 0 or 1
+            end
+        end
+    end
+
+    -- Bypass Vacuum
+    if name == "SideroomSpace" then
+        local col = obj:FindFirstChild("Collision")
+        if col and col:IsA("BasePart") then
+            col.CanCollide = State.BypassVacuum
+            col.CanTouch = not State.BypassVacuum
+        end
+    end
+
+    -- Bypass Killbricks (Lava)
+    if name == "Lava" or name == "KillBrick" then
+        if obj:IsA("BasePart") then
+            obj.CanTouch = not State.BypassKillbricks
+        end
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not State.BypassKillbricks
+            end
+        end
+    end
+
+    -- Bypass Seeking Wall (ScaryWall)
+    if name == "ScaryWall" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not State.BypassSeekingWall
+                p.CanCollide = not State.BypassSeekingWall
+            end
+        end
+    end
+
+    -- Bypass Snare
+    if name == "Snare" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not State.BypassSnare
+            end
+        end
+    end
+
+    -- Bypass Banana
+    if name == "BananaPeel" and obj:IsA("BasePart") then
+        obj.CanTouch = not State.BypassBanana
+    end
+
+    -- Bypass Jeff
+    if name == "JeffTheKiller" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanCollide = not State.BypassJeff
+                p.CanTouch = not State.BypassJeff
+            end
+        end
+        local hum = obj:FindFirstChildOfClass("Humanoid")
+        if hum and State.BypassJeff then
+            hum.Health = 0
+        end
+    end
+
+    -- Removals: Remove The Halt / Dread / A-90 / Surge
+    if State.RemoveHalt and (name == "Shade" or name == "Halt") then
+        obj:Destroy()
+    end
+    if State.RemoveDread and name == "Dread" then
+        obj:Destroy()
+    end
+    if State.RemoveA90 and (name == "A90" or name == "A-90") then
+        obj:Destroy()
+    end
+    if State.RemoveSurge and (name == "Surge" or name == "SurgeMoving") then
+        obj:Destroy()
+    end
+end
+
+local function RefreshAllWorkspace()
+    for _, desc in ipairs(Workspace:GetDescendants()) do
+        ApplyObjectBypass(desc)
+    end
+end
+
+Workspace.DescendantAdded:Connect(function(desc)
+    task.defer(function()
+        ApplyObjectBypass(desc)
+    end)
+end)
+
+-- Kamera uzerinden Screech ve Halt (Shade) dinleyicisi
+local function HookCamera(cam)
+    if not cam then return end
+    cam.ChildAdded:Connect(function(child)
+        if child.Name == "Screech" and State.NoAttackScreech then
+            task.wait(0.05)
+            local remotes = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+            if remotes and remotes:FindFirstChild("Screech") then
+                pcall(function()
+                    remotes.Screech:FireServer(true)
+                end)
+            end
+            if child and child.Parent then
+                child:Destroy()
+            end
+        elseif child.Name == "Shade" then
+            if State.RemoveHalt then
+                task.defer(function()
+                    if child and child.Parent then
+                        child:Destroy()
+                    end
+                end)
+            elseif State.NoAttackHalt then
+                for _, p in ipairs(child:GetDescendants()) do
+                    if p:IsA("BasePart") then
+                        p.CanTouch = false
+                        p.CanCollide = false
+                    end
+                end
+            end
+        end
+    end)
+end
+
+if Camera then
+    HookCamera(Camera)
+end
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    Camera = Workspace.CurrentCamera
+    HookCamera(Camera)
+end)
+
+-- Bypass Eyes & Lookman + No Attack Halt surekli koruma dongusu
+RunService.Heartbeat:Connect(function()
+    if (State.BypassEyes and Workspace:FindFirstChild("Eyes")) or (State.BypassLookman and Workspace:FindFirstChild("Lookman")) then
+        local remotes = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+        if remotes and remotes:FindFirstChild("MotorReplication") then
+            local floor = GetFloorName()
+            if floor == "Fools" or floor == "OldHotel" then
+                remotes.MotorReplication:FireServer(0, -65, 0, false)
+            else
+                remotes.MotorReplication:FireServer(-650)
+            end
+        end
+    end
+
+    if State.NoAttackHalt and Workspace:FindFirstChild("Shade") then
+        local shade = Workspace.Shade
+        for _, p in ipairs(shade:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = false
+                p.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- DARKNESS HUB | OBSIDIANSIZ CUSTOM UI
+-- 3 Ayri Bolum: Bypass | No Attack | Removals
+-- ==========================================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DarkNessHub_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+-- Ana Pencere (Mor / Dark Neon Tema)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 440, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -220, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(16, 13, 24)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(145, 70, 255)
+MainStroke.Thickness = 1.6
+MainStroke.Parent = MainFrame
+
+-- Ust Baslik
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 38)
+TopBar.BackgroundColor3 = Color3.fromRGB(24, 18, 38)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local TopCorner = Instance.new("UICorner")
+TopCorner.CornerRadius = UDim.new(0, 10)
+TopCorner.Parent = TopBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -90, 1, 0)
+Title.Position = UDim2.new(0, 14, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.GothamBold
+Title.Text = "DarkNess Hub | Exploits"
+Title.TextColor3 = Color3.fromRGB(225, 195, 255)
+Title.TextSize = 15
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TopBar
+
+-- Kucult / Ac Butonu (Mobil Dostu)
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 32, 0, 26)
+ToggleBtn.Position = UDim2.new(1, -40, 0.5, -13)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(120, 55, 220)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Text = "-"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 16
+ToggleBtn.Parent = TopBar
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 6)
+
+local Body = Instance.new("Frame")
+Body.Size = UDim2.new(1, 0, 1, -38)
+Body.Position = UDim2.new(0, 0, 0, 38)
+Body.BackgroundTransparency = 1
+Body.Parent = MainFrame
+
+local minimized = false
+ToggleBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Body.Visible = not minimized
+    MainFrame.Size = minimized and UDim2.new(0, 440, 0, 38) or UDim2.new(0, 440, 0, 320)
+    ToggleBtn.Text = minimized and "+" or "-"
+end)
+
+-- 3 Ayri Alt Sekme Cubugu (Bypass | No Attack | Removals)
+local SubTabBar = Instance.new("Frame")
+SubTabBar.Size = UDim2.new(1, -20, 0, 32)
+SubTabBar.Position = UDim2.new(0, 10, 0, 8)
+SubTabBar.BackgroundColor3 = Color3.fromRGB(22, 17, 34)
+SubTabBar.BorderSizePixel = 0
+SubTabBar.Parent = Body
+Instance.new("UICorner", SubTabBar).CornerRadius = UDim.new(0, 8)
+
+local SubTabLayout = Instance.new("UIListLayout")
+SubTabLayout.FillDirection = Enum.FillDirection.Horizontal
+SubTabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SubTabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+SubTabLayout.Padding = UDim.new(0, 6)
+SubTabLayout.Parent = SubTabBar
+
+local Pages = {}
+local TabButtons = {}
+
+local function CreateSubPage(tabTitle)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.315, 0, 0, 24)
+    btn.BackgroundColor3 = Color3.fromRGB(35, 26, 54)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.Text = tabTitle
+    btn.TextColor3 = Color3.fromRGB(190, 175, 215)
+    btn.TextSize = 12
+    btn.Parent = SubTabBar
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -20, 1, -50)
+    scroll.Position = UDim2.new(0, 10, 0, 46)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 4
+    scroll.ScrollBarImageColor3 = Color3.fromRGB(145, 70, 255)
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.Visible = false
+    scroll.Parent = Body
+
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0, 6)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = scroll
+
+    Pages[tabTitle] = scroll
+    TabButtons[tabTitle] = btn
+
+    btn.MouseButton1Click:Connect(function()
+        for name, page in pairs(Pages) do
+            page.Visible = (name == tabTitle)
+            TabButtons[name].BackgroundColor3 = (name == tabTitle)
+                and Color3.fromRGB(130, 60, 235)
+                or Color3.fromRGB(35, 26, 54)
+            TabButtons[name].TextColor3 = (name == tabTitle)
+                and Color3.fromRGB(255, 255, 255)
+                or Color3.fromRGB(190, 175, 215)
+        end
+    end)
+
+    return scroll
+end
+
+local function AddCustomToggle(parentPage, labelText, stateKey, onChange)
+    local row = Instance.new("TextButton")
+    row.Size = UDim2.new(1, -6, 0, 34)
+    row.BackgroundColor3 = Color3.fromRGB(26, 20, 40)
+    row.Text = ""
+    row.AutoButtonColor = false
+    row.Parent = parentPage
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 7)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(55, 42, 85)
+    stroke.Thickness = 1
+    stroke.Parent = row
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -64, 1, 0)
+    lbl.Position = UDim2.new(0, 12, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Font = Enum.Font.GothamMedium
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(235, 230, 245)
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local pill = Instance.new("Frame")
+    pill.Size = UDim2.new(0, 42, 0, 20)
+    pill.Position = UDim2.new(1, -52, 0.5, -10)
+    pill.BackgroundColor3 = Color3.fromRGB(55, 45, 75)
+    pill.Parent = row
+    Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = UDim2.new(0, 2, 0.5, -8)
+    knob.BackgroundColor3 = Color3.fromRGB(220, 220, 230)
+    knob.Parent = pill
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+    row.MouseButton1Click:Connect(function()
+        local newVal = not State[stateKey]
+        State[stateKey] = newVal
+
+        TweenService:Create(pill, TweenInfo.new(0.15), {
+            BackgroundColor3 = newVal and Color3.fromRGB(145, 70, 255) or Color3.fromRGB(55, 45, 75)
+        }):Play()
+
+        TweenService:Create(knob, TweenInfo.new(0.15), {
+            Position = newVal and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+        }):Play()
+
+        if onChange then
+            onChange(newVal)
+        end
+        RefreshAllWorkspace()
+    end)
+end
+
+-- 1. BOLUM: BYPASS (Sadece Bypasslar)
+local BypassPage = CreateSubPage("Bypass")
+AddCustomToggle(BypassPage, "Bypass Giggle", "BypassGiggle")
+AddCustomToggle(BypassPage, "Bypass Dupe", "BypassDupe")
+AddCustomToggle(BypassPage, "Bypass Eyes", "BypassEyes")
+AddCustomToggle(BypassPage, "Bypass Lookman", "BypassLookman")
+AddCustomToggle(BypassPage, "Bypass Gloombat Eggs", "BypassGloombatEggs")
+AddCustomToggle(BypassPage, "Bypass Seek Obstructions", "BypassSeekObstructions")
+AddCustomToggle(BypassPage, "Bypass Vacuum", "BypassVacuum")
+AddCustomToggle(BypassPage, "Bypass Killbricks", "BypassKillbricks")
+AddCustomToggle(BypassPage, "Bypass Seeking Wall", "BypassSeekingWall")
+AddCustomToggle(BypassPage, "Bypass Snare", "BypassSnare")
+AddCustomToggle(BypassPage, "Bypass Banana", "BypassBanana")
+AddCustomToggle(BypassPage, "Bypass Jeff", "BypassJeff")
+
+-- 2. BOLUM: NO ATTACK / NO DAMAGE (Ayri Bolum)
+local NoAttackPage = CreateSubPage("No Attack")
+AddCustomToggle(NoAttackPage, "No Attack Screech", "NoAttackScreech", function(val)
+    ToggleClientModule({"Screech"}, val)
+end)
+AddCustomToggle(NoAttackPage, "No Attack Halt", "NoAttackHalt", function(val)
+    ToggleClientModule({"Shade", "Halt"}, val)
+end)
+
+-- 3. BOLUM: REMOVALS (Ayri Bolum)
+local RemovalsPage = CreateSubPage("Removals")
+AddCustomToggle(RemovalsPage, "Remove The Halt", "RemoveHalt", function(val)
+    ToggleClientModule({"Shade", "Halt"}, val)
+end)
+AddCustomToggle(RemovalsPage, "Remove The Dread", "RemoveDread", function(val)
+    ToggleClientModule({"Dread"}, val)
+end)
+AddCustomToggle(RemovalsPage, "Remove The A-90", "RemoveA90", function(val)
+    ToggleClientModule({"A90", "A-90"}, val)
+end)
+AddCustomToggle(RemovalsPage, "Remove The Surge", "RemoveSurge", function(val)
+    ToggleClientModule({"Surge"}, val)
+end)
+
+-- Varsayilan ilk sekmeyi aktif et
+Pages["Bypass"].Visible = true
+TabButtons["Bypass"].BackgroundColor3 = Color3.fromRGB(130, 60, 235)
+TabButtons["Bypass"].TextColor3 = Color3.fromRGB(255, 255, 255)
