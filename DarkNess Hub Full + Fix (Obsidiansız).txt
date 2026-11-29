@@ -1,0 +1,1137 @@
+-- ==========================================
+-- DARKNESS HUB | FULL + FIX EDITION (OBSIDIANSIZ)
+-- Şekil Ok Sürükleme İkonlu - WalkSpeed Yok
+-- Exploits: Bypass | No Attack | Removals
+-- ==========================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
+
+if PlayerGui:FindFirstChild("CustomXKStyleUI") then
+    PlayerGui.CustomXKStyleUI:Destroy()
+end
+
+-- ==========================================
+-- ÖZEL İKON / FRONTIER YÜKLEYİCİ (OBSIDIAN YOK)
+-- ==========================================
+local Frontier = {}
+local LucideIcons = nil
+
+pcall(function()
+    if shared and shared.LucideIcons then
+        LucideIcons = shared.LucideIcons
+    end
+end)
+
+local FrontierAssetMap = {
+    ["info"] = "rbxassetid://10723415903",
+    ["home"] = "rbxassetid://10723407389",
+    ["house"] = "rbxassetid://10723407389",
+    ["shield"] = "rbxassetid://10734951847",
+    ["wrench"] = "rbxassetid://10747384394",
+    ["layers"] = "rbxassetid://10723424505",
+    ["eye"] = "rbxassetid://10723346959",
+    ["globe"] = "rbxassetid://10723404337",
+    ["earth"] = "rbxassetid://10723404337",
+    ["settings"] = "rbxassetid://10734950309",
+    ["sliders"] = "rbxassetid://10734972234",
+    ["archives_custom"] = "rbxassetid://104508835882225",
+    ["stairwell_custom"] = "rbxassetid://80017304328364",
+    ["search"] = "rbxassetid://10734943674",
+    ["maximize-2"] = "rbxassetid://10734886202",
+    ["book-open"] = "rbxassetid://10723303457",
+    ["file-text"] = "rbxassetid://10723371078",
+    ["help-circle"] = "rbxassetid://10723406888",
+    ["alert-triangle"] = "rbxassetid://10723374269"
+}
+
+function Frontier.GetAsset(iconName)
+    if not iconName or iconName == "" then return "" end
+    local rawStr = tostring(iconName)
+    if rawStr:match("^rbxassetid://") then return rawStr end
+    if tonumber(rawStr) then return "rbxassetid://" .. rawStr end
+    local clean = string.lower(rawStr):gsub("^lucide%-", ""):gsub("^frontier%-", "")
+    if LucideIcons and LucideIcons[clean] then
+        local val = LucideIcons[clean]
+        if type(val) == "number" then
+            return "rbxassetid://" .. tostring(val)
+        elseif type(val) == "string" then
+            return val:match("^rbxassetid://") and val or ("rbxassetid://" .. val)
+        end
+    end
+    return FrontierAssetMap[clean] or ""
+end
+
+function Frontier.ApplyIcon(imageLabel, iconName, color)
+    local asset = Frontier.GetAsset(iconName)
+    if asset ~= "" then imageLabel.Image = asset end
+    if color then imageLabel.ImageColor3 = color end
+end
+
+local Theme = {
+    Bg = Color3.fromRGB(8, 8, 10),
+    Panel = Color3.fromRGB(14, 14, 17),
+    Card = Color3.fromRGB(17, 17, 21),
+    ControlBg = Color3.fromRGB(22, 22, 27),
+    Hover = Color3.fromRGB(25, 25, 31),
+    Accent = Color3.fromRGB(62, 224, 128),
+    Danger = Color3.fromRGB(235, 72, 72),
+    DangerBg = Color3.fromRGB(36, 14, 16),
+    DangerBorder = Color3.fromRGB(145, 36, 42),
+    Text = Color3.fromRGB(242, 242, 246),
+    SubText = Color3.fromRGB(145, 145, 156),
+    Border = Color3.fromRGB(42, 42, 50)
+}
+
+-- 4 Yönlü Şekil Ok Çizici (Kaydırma İkonu İçin)
+local function createShapeMoveArrows(parent, color)
+    local arrowColor = color or Theme.SubText
+    local holder = Instance.new("Frame")
+    holder.Name = "ShapeMoveArrows"
+    holder.Size = UDim2.new(0, 22, 0, 22)
+    holder.BackgroundTransparency = 1
+    holder.Parent = parent
+
+    local function part(w, h, x, y, rot)
+        local f = Instance.new("Frame")
+        f.Size = UDim2.new(0, w, 0, h)
+        f.Position = UDim2.new(0.5, x, 0.5, y)
+        f.AnchorPoint = Vector2.new(0.5, 0.5)
+        f.Rotation = rot or 0
+        f.BackgroundColor3 = arrowColor
+        f.BorderSizePixel = 0
+        f.Parent = holder
+        return f
+    end
+
+    part(20, 2, 0, 0, 0)
+    part(2, 20, 0, 0, 0)
+    part(6, 2, -2, -8, -45)
+    part(6, 2, 2, -8, 45)
+    part(6, 2, -2, 8, 45)
+    part(6, 2, 2, 8, -45)
+    part(6, 2, -8, -2, 45)
+    part(6, 2, -8, 2, -45)
+    part(6, 2, 8, -2, -45)
+    part(6, 2, 8, 2, 45)
+
+    return holder
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CustomXKStyleUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+-- Sol Dış Butonlar (Toggle & Lock)
+local FloatHolder = Instance.new("Frame")
+FloatHolder.Name = "FloatHolder"
+FloatHolder.Size = UDim2.new(0, 96, 0, 82)
+FloatHolder.Position = UDim2.new(0.03, 0, 0.12, 0)
+FloatHolder.BackgroundTransparency = 1
+FloatHolder.Parent = ScreenGui
+
+local FloatLayout = Instance.new("UIListLayout")
+FloatLayout.Padding = UDim.new(0, 8)
+FloatLayout.Parent = FloatHolder
+
+local isLocked = false
+local isSliding = false
+local MainFrame
+
+local function makeFloatBtn(text)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 36)
+    btn.BackgroundColor3 = Theme.Panel
+    btn.Text = text
+    btn.TextColor3 = Theme.Text
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 13
+    btn.AutoButtonColor = false
+    btn.Parent = FloatHolder
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 6)
+    c.Parent = btn
+
+    local s = Instance.new("UIStroke")
+    s.Color = Theme.Border
+    s.Thickness = 1
+    s.Parent = btn
+    return btn
+end
+
+local ToggleMenuBtn = makeFloatBtn("Toggle")
+local LockMenuBtn = makeFloatBtn("Lock")
+
+ToggleMenuBtn.MouseButton1Click:Connect(function()
+    if MainFrame then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+LockMenuBtn.MouseButton1Click:Connect(function()
+    isLocked = not isLocked
+    LockMenuBtn.Text = isLocked and "Locked" or "Lock"
+    LockMenuBtn.TextColor3 = isLocked and Theme.Accent or Theme.Text
+end)
+
+-- Ana Pencere (900x520)
+local SIDEBAR_WIDTH = 215
+local TOP_HEIGHT = 48
+local FOOTER_HEIGHT = 26
+
+MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 900, 0, 520)
+MainFrame.Position = UDim2.new(0.5, -450, 0.5, -260)
+MainFrame.BackgroundColor3 = Theme.Bg
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Theme.Border
+MainStroke.Thickness = 1
+MainStroke.Parent = MainFrame
+
+-- Üst Bar
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, TOP_HEIGHT)
+TopBar.BackgroundColor3 = Theme.Bg
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local TopLine = Instance.new("Frame")
+TopLine.Size = UDim2.new(1, 0, 0, 1)
+TopLine.Position = UDim2.new(0, 0, 1, -1)
+TopLine.BackgroundColor3 = Theme.Border
+TopLine.BorderSizePixel = 0
+TopLine.Parent = TopBar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(0, SIDEBAR_WIDTH, 1, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.RichText = true
+TitleLabel.Text = '<font color="rgb(62,224,128)">DARKNESS</font> HUB'
+TitleLabel.TextColor3 = Theme.Text
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 16
+TitleLabel.Parent = TopBar
+
+local HeaderDivider = Instance.new("Frame")
+HeaderDivider.Size = UDim2.new(0, 1, 1, 0)
+HeaderDivider.Position = UDim2.new(0, SIDEBAR_WIDTH, 0, 0)
+HeaderDivider.BackgroundColor3 = Theme.Border
+HeaderDivider.BorderSizePixel = 0
+HeaderDivider.Parent = TopBar
+
+-- Arama Kutusu
+local SearchFrame = Instance.new("Frame")
+SearchFrame.Size = UDim2.new(1, -(SIDEBAR_WIDTH + 62), 0, 32)
+SearchFrame.Position = UDim2.new(0, SIDEBAR_WIDTH + 12, 0.5, -16)
+SearchFrame.BackgroundColor3 = Theme.Panel
+SearchFrame.Parent = TopBar
+
+local SearchCorner = Instance.new("UICorner")
+SearchCorner.CornerRadius = UDim.new(0, 6)
+SearchCorner.Parent = SearchFrame
+
+local SearchStroke = Instance.new("UIStroke")
+SearchStroke.Color = Theme.Border
+SearchStroke.Thickness = 1
+SearchStroke.Parent = SearchFrame
+
+local SearchIcon = Instance.new("ImageLabel")
+SearchIcon.Size = UDim2.new(0, 15, 0, 15)
+SearchIcon.Position = UDim2.new(0, 10, 0.5, -7.5)
+SearchIcon.BackgroundTransparency = 1
+Frontier.ApplyIcon(SearchIcon, "search", Theme.SubText)
+SearchIcon.Parent = SearchFrame
+
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -34, 1, 0)
+SearchBox.Position = UDim2.new(0, 30, 0, 0)
+SearchBox.BackgroundTransparency = 1
+SearchBox.PlaceholderText = "Search..."
+SearchBox.PlaceholderColor3 = Theme.SubText
+SearchBox.Text = ""
+SearchBox.TextColor3 = Theme.Text
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 13
+SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+SearchBox.ClearTextOnFocus = false
+SearchBox.Parent = SearchFrame
+
+-- Sağ Şekil Ok Sürükleme Butonu
+local DragHandleBtn = Instance.new("TextButton")
+DragHandleBtn.Name = "DragHandle"
+DragHandleBtn.Size = UDim2.new(0, 30, 0, 30)
+DragHandleBtn.Position = UDim2.new(1, -40, 0.5, -15)
+DragHandleBtn.BackgroundTransparency = 1
+DragHandleBtn.Text = ""
+DragHandleBtn.AutoButtonColor = false
+DragHandleBtn.Parent = TopBar
+
+local moveArrows = createShapeMoveArrows(DragHandleBtn, Theme.SubText)
+moveArrows.Position = UDim2.new(0.5, -11, 0.5, -11)
+
+local dragging, dragInput, dragStart, startPos
+local function startDrag(input)
+    if isLocked or isSliding then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+    end
+end
+
+TopBar.InputBegan:Connect(startDrag)
+DragHandleBtn.InputBegan:Connect(startDrag)
+
+TopBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging and not isLocked and not isSliding then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- Alt Bilgi Çubuğu ve Boyutlandırma
+local Footer = Instance.new("Frame")
+Footer.Size = UDim2.new(1, 0, 0, FOOTER_HEIGHT)
+Footer.Position = UDim2.new(0, 0, 1, -FOOTER_HEIGHT)
+Footer.BackgroundColor3 = Theme.Bg
+Footer.BorderSizePixel = 0
+Footer.Parent = MainFrame
+
+local FooterLine = Instance.new("Frame")
+FooterLine.Size = UDim2.new(1, 0, 0, 1)
+FooterLine.BackgroundColor3 = Theme.Border
+FooterLine.BorderSizePixel = 0
+FooterLine.Parent = Footer
+
+local FooterLabel = Instance.new("TextLabel")
+FooterLabel.Size = UDim2.new(1, -38, 1, 0)
+FooterLabel.Position = UDim2.new(0, 12, 0, 0)
+FooterLabel.BackgroundTransparency = 1
+FooterLabel.Text = "DARKNESS HUB  |  Rework Edition (Full + Fix)"
+FooterLabel.TextColor3 = Theme.SubText
+FooterLabel.Font = Enum.Font.Gotham
+FooterLabel.TextSize = 11
+FooterLabel.TextXAlignment = Enum.TextXAlignment.Left
+FooterLabel.Parent = Footer
+
+local ResizeBtn = Instance.new("ImageButton")
+ResizeBtn.Size = UDim2.new(0, 15, 0, 15)
+ResizeBtn.Position = UDim2.new(1, -22, 0.5, -7.5)
+ResizeBtn.BackgroundTransparency = 1
+Frontier.ApplyIcon(ResizeBtn, "maximize-2", Theme.SubText)
+ResizeBtn.Parent = Footer
+
+local resizing, resizeStart, startSize
+ResizeBtn.InputBegan:Connect(function(input)
+    if isLocked or isSliding then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        resizing = true
+        resizeStart = input.Position
+        startSize = MainFrame.Size
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if resizing and not isLocked and not isSliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - resizeStart
+        local newW = math.clamp(startSize.X.Offset + delta.X, 640, 1350)
+        local newH = math.clamp(startSize.Y.Offset + delta.Y, 380, 880)
+        MainFrame.Size = UDim2.new(0, newW, 0, newH)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        resizing = false
+    end
+end)
+
+-- Sol Menü & Sağ İçerik Alanı
+local bodyOffsetH = -(TOP_HEIGHT + FOOTER_HEIGHT)
+
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Size = UDim2.new(0, SIDEBAR_WIDTH, 1, bodyOffsetH)
+Sidebar.Position = UDim2.new(0, 0, 0, TOP_HEIGHT)
+Sidebar.BackgroundColor3 = Theme.Bg
+Sidebar.BorderSizePixel = 0
+Sidebar.ScrollBarThickness = 2
+Sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
+Sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Sidebar.ClipsDescendants = true
+Sidebar.Parent = MainFrame
+
+local SidebarDivider = Instance.new("Frame")
+SidebarDivider.Size = UDim2.new(0, 1, 1, bodyOffsetH)
+SidebarDivider.Position = UDim2.new(0, SIDEBAR_WIDTH, 0, TOP_HEIGHT)
+SidebarDivider.BackgroundColor3 = Theme.Border
+SidebarDivider.BorderSizePixel = 0
+SidebarDivider.Parent = MainFrame
+
+local SidebarLayout = Instance.new("UIListLayout")
+SidebarLayout.Padding = UDim.new(0, 4)
+SidebarLayout.Parent = Sidebar
+
+local SidebarPad = Instance.new("UIPadding")
+SidebarPad.PaddingTop = UDim.new(0, 10)
+SidebarPad.PaddingLeft = UDim.new(0, 10)
+SidebarPad.PaddingRight = UDim.new(0, 10)
+SidebarPad.Parent = Sidebar
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Size = UDim2.new(1, -(SIDEBAR_WIDTH + 1), 1, bodyOffsetH)
+ContentArea.Position = UDim2.new(0, SIDEBAR_WIDTH + 1, 0, TOP_HEIGHT)
+ContentArea.BackgroundTransparency = 1
+ContentArea.ClipsDescendants = true
+ContentArea.Parent = MainFrame
+
+-- ==========================================
+-- LOADSTRING YARDIMCISI & KONTROL MOTORU
+-- ==========================================
+local Hub = {}
+local Tabs = {}
+local First = true
+local AllSearchableItems = {}
+
+function Hub:Loadstring(sourceOrUrl)
+    if not sourceOrUrl or sourceOrUrl == "" then
+        return false, "Boş loadstring girdisi"
+    end
+    local ok, err = pcall(function()
+        local codeText = sourceOrUrl
+        if sourceOrUrl:match("^https?://") then
+            codeText = game:HttpGet(sourceOrUrl)
+        end
+        local fn = loadstring(codeText)
+        assert(type(fn) == "function", "loadstring fonksiyon döndürmedi")
+        task.spawn(fn)
+    end)
+    return ok, err
+end
+
+local function createBodyAPI(bodyFrame)
+    local blay = Instance.new("UIListLayout")
+    blay.Padding = UDim.new(0, 8)
+    blay.Parent = bodyFrame
+
+    local bpad = Instance.new("UIPadding")
+    bpad.PaddingBottom = UDim.new(0, 12)
+    bpad.Parent = bodyFrame
+
+    local Controls = {}
+
+    function Controls:AddLine(txt, isTitle)
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, 0, 0, 18)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = txt
+        lbl.TextColor3 = isTitle and Theme.Text or Theme.SubText
+        lbl.Font = isTitle and Enum.Font.GothamBold or Enum.Font.Gotham
+        lbl.TextSize = isTitle and 13 or 12
+        lbl.TextWrapped = true
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.AutomaticSize = Enum.AutomaticSize.Y
+        lbl.Parent = bodyFrame
+    end
+
+    function Controls:AddSeparator()
+        local sep = Instance.new("Frame")
+        sep.Size = UDim2.new(1, 0, 0, 1)
+        sep.BackgroundColor3 = Theme.Border
+        sep.BorderSizePixel = 0
+        sep.Parent = bodyFrame
+    end
+
+    function Controls:AddRiskWarning(warningTitle, warningText)
+        local warnBox = Instance.new("Frame")
+        warnBox.Name = "RiskWarning"
+        warnBox.Size = UDim2.new(1, 0, 0, 0)
+        warnBox.BackgroundColor3 = Theme.DangerBg
+        warnBox.AutomaticSize = Enum.AutomaticSize.Y
+        warnBox.Parent = bodyFrame
+
+        local wc = Instance.new("UICorner")
+        wc.CornerRadius = UDim.new(0, 5)
+        wc.Parent = warnBox
+
+        local ws = Instance.new("UIStroke")
+        ws.Color = Theme.DangerBorder
+        ws.Thickness = 1
+        ws.Parent = warnBox
+
+        local bar = Instance.new("Frame")
+        bar.Size = UDim2.new(0, 3, 1, -8)
+        bar.Position = UDim2.new(0, 4, 0, 4)
+        bar.BackgroundColor3 = Theme.Danger
+        bar.BorderSizePixel = 0
+        bar.Parent = warnBox
+
+        local icon = Instance.new("ImageLabel")
+        icon.Size = UDim2.new(0, 14, 0, 14)
+        icon.Position = UDim2.new(0, 12, 0, 8)
+        icon.BackgroundTransparency = 1
+        Frontier.ApplyIcon(icon, "alert-triangle", Theme.Danger)
+        icon.Parent = warnBox
+
+        local titleLbl = Instance.new("TextLabel")
+        titleLbl.Size = UDim2.new(1, -34, 0, 16)
+        titleLbl.Position = UDim2.new(0, 30, 0, 7)
+        titleLbl.BackgroundTransparency = 1
+        titleLbl.Text = warningTitle or "RISK WARNING"
+        titleLbl.TextColor3 = Theme.Danger
+        titleLbl.Font = Enum.Font.GothamBold
+        titleLbl.TextSize = 11
+        titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+        titleLbl.Parent = warnBox
+
+        local descLbl = Instance.new("TextLabel")
+        descLbl.Size = UDim2.new(1, -20, 0, 0)
+        descLbl.Position = UDim2.new(0, 12, 0, 25)
+        descLbl.BackgroundTransparency = 1
+        descLbl.Text = warningText or "Bu özellikler risk içerebilir veya mevcut katta çalışmayabilir."
+        descLbl.TextColor3 = Theme.Text
+        descLbl.Font = Enum.Font.Gotham
+        descLbl.TextSize = 11
+        descLbl.TextWrapped = true
+        descLbl.TextXAlignment = Enum.TextXAlignment.Left
+        descLbl.AutomaticSize = Enum.AutomaticSize.Y
+        descLbl.Parent = warnBox
+
+        local pad = Instance.new("UIPadding")
+        pad.PaddingBottom = UDim.new(0, 8)
+        pad.Parent = warnBox
+
+        return warnBox
+    end
+
+    function Controls:AddButton(text, callback)
+        local btn = Instance.new("TextButton")
+        btn.Name = text
+        btn.Size = UDim2.new(1, 0, 0, 32)
+        btn.BackgroundColor3 = Theme.ControlBg
+        btn.Text = text
+        btn.TextColor3 = Theme.Text
+        btn.Font = Enum.Font.GothamMedium
+        btn.TextSize = 12
+        btn.AutoButtonColor = false
+        btn.Parent = bodyFrame
+
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 5)
+        c.Parent = btn
+
+        local s = Instance.new("UIStroke")
+        s.Color = Theme.Border
+        s.Thickness = 1
+        s.Parent = btn
+
+        btn.MouseEnter:Connect(function()
+            btn.BackgroundColor3 = Theme.Hover
+        end)
+        btn.MouseLeave:Connect(function()
+            btn.BackgroundColor3 = Theme.ControlBg
+        end)
+        btn.MouseButton1Click:Connect(function()
+            if callback then
+                task.spawn(callback)
+            end
+        end)
+        table.insert(AllSearchableItems, { frame = btn, label = string.lower(text) })
+        return btn
+    end
+
+    function Controls:AddLoadstring(text, sourceOrUrl, onLoaded)
+        return Controls:AddButton(text or "Run Loadstring", function()
+            local ok, err = Hub:Loadstring(sourceOrUrl)
+            if onLoaded then
+                onLoaded(ok, err)
+            end
+        end)
+    end
+
+    function Controls:AddToggle(text, defaultState, callback)
+        local state = defaultState == true
+
+        local holder = Instance.new("Frame")
+        holder.Name = text
+        holder.Size = UDim2.new(1, 0, 0, 32)
+        holder.BackgroundColor3 = Theme.ControlBg
+        holder.Parent = bodyFrame
+
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 5)
+        c.Parent = holder
+
+        local s = Instance.new("UIStroke")
+        s.Color = Theme.Border
+        s.Thickness = 1
+        s.Parent = holder
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, -60, 1, 0)
+        lbl.Position = UDim2.new(0, 12, 0, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = text
+        lbl.TextColor3 = Theme.Text
+        lbl.Font = Enum.Font.GothamMedium
+        lbl.TextSize = 12
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.Parent = holder
+
+        local pill = Instance.new("TextButton")
+        pill.Size = UDim2.new(0, 38, 0, 20)
+        pill.Position = UDim2.new(1, -46, 0.5, -10)
+        pill.BackgroundColor3 = state and Theme.Accent or Theme.Panel
+        pill.Text = ""
+        pill.AutoButtonColor = false
+        pill.Parent = holder
+
+        local pc = Instance.new("UICorner")
+        pc.CornerRadius = UDim.new(1, 0)
+        pc.Parent = pill
+
+        local ps = Instance.new("UIStroke")
+        ps.Color = state and Theme.Accent or Theme.Border
+        ps.Thickness = 1
+        ps.Parent = pill
+
+        local knob = Instance.new("Frame")
+        knob.Size = UDim2.new(0, 14, 0, 14)
+        knob.Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+        knob.BackgroundColor3 = state and Color3.fromRGB(10, 10, 12) or Theme.Text
+        knob.BorderSizePixel = 0
+        knob.Parent = pill
+
+        local kc = Instance.new("UICorner")
+        kc.CornerRadius = UDim.new(1, 0)
+        kc.Parent = knob
+
+        local api = {}
+        local function setState(newVal, fireCb)
+            state = newVal == true
+            pill.BackgroundColor3 = state and Theme.Accent or Theme.Panel
+            ps.Color = state and Theme.Accent or Theme.Border
+            knob.Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+            knob.BackgroundColor3 = state and Color3.fromRGB(10, 10, 12) or Theme.Text
+            if fireCb and callback then
+                task.spawn(callback, state)
+            end
+        end
+
+        pill.MouseButton1Click:Connect(function()
+            setState(not state, true)
+        end)
+
+        function api:SetValue(v)
+            setState(v, true)
+        end
+        function api:GetValue()
+            return state
+        end
+
+        table.insert(AllSearchableItems, { frame = holder, label = string.lower(text) })
+        return api
+    end
+
+    return Controls
+end
+
+function Hub:CreateTab(name, iconName)
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Name = name .. "_Tab"
+    tabBtn.Size = UDim2.new(1, 0, 0, 34)
+    tabBtn.BackgroundColor3 = First and Theme.ControlBg or Theme.Bg
+    tabBtn.Text = ""
+    tabBtn.AutoButtonColor = false
+    tabBtn.Parent = Sidebar
+
+    local tc = Instance.new("UICorner")
+    tc.CornerRadius = UDim.new(0, 6)
+    tc.Parent = tabBtn
+
+    local icon = Instance.new("ImageLabel")
+    icon.Size = UDim2.new(0, 16, 0, 16)
+    icon.Position = UDim2.new(0, 10, 0.5, -8)
+    icon.BackgroundTransparency = 1
+    Frontier.ApplyIcon(icon, iconName or "layers", First and Theme.Accent or Theme.SubText)
+    icon.Parent = tabBtn
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -34, 1, 0)
+    lbl.Position = UDim2.new(0, 32, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = name
+    lbl.TextColor3 = First and Theme.Text or Theme.SubText
+    lbl.Font = First and Enum.Font.GothamBold or Enum.Font.GothamMedium
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = tabBtn
+
+    local page = Instance.new("ScrollingFrame")
+    page.Name = name .. "_Page"
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 3
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.Visible = First
+    page.Parent = ContentArea
+
+    local pagePad = Instance.new("UIPadding")
+    pagePad.PaddingTop = UDim.new(0, 12)
+    pagePad.PaddingLeft = UDim.new(0, 12)
+    pagePad.PaddingRight = UDim.new(0, 12)
+    pagePad.PaddingBottom = UDim.new(0, 14)
+    pagePad.Parent = page
+
+    local pageLayout = Instance.new("UIListLayout")
+    pageLayout.Padding = UDim.new(0, 12)
+    pageLayout.Parent = page
+
+    local TabAPI = {}
+    function TabAPI:AddGroupbox(boxTitle)
+        local card = Instance.new("Frame")
+        card.Name = boxTitle
+        card.Size = UDim2.new(1, 0, 0, 0)
+        card.BackgroundColor3 = Theme.Card
+        card.AutomaticSize = Enum.AutomaticSize.Y
+        card.Parent = page
+
+        local cc = Instance.new("UICorner")
+        cc.CornerRadius = UDim.new(0, 7)
+        cc.Parent = card
+
+        local cs = Instance.new("UIStroke")
+        cs.Color = Theme.Border
+        cs.Thickness = 1
+        cs.Parent = card
+
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -24, 0, 28)
+        title.Position = UDim2.new(0, 12, 0, 4)
+        title.BackgroundTransparency = 1
+        title.Text = boxTitle
+        title.TextColor3 = Theme.Text
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 13
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Parent = card
+
+        local line = Instance.new("Frame")
+        line.Size = UDim2.new(1, -24, 0, 1)
+        line.Position = UDim2.new(0, 12, 0, 34)
+        line.BackgroundColor3 = Theme.Border
+        line.BorderSizePixel = 0
+        line.Parent = card
+
+        local body = Instance.new("Frame")
+        body.Size = UDim2.new(1, -24, 0, 0)
+        body.Position = UDim2.new(0, 12, 0, 42)
+        body.BackgroundTransparency = 1
+        body.AutomaticSize = Enum.AutomaticSize.Y
+        body.Parent = card
+
+        local cardPad = Instance.new("UIPadding")
+        cardPad.PaddingBottom = UDim.new(0, 10)
+        cardPad.Parent = card
+
+        return createBodyAPI(body)
+    end
+
+    tabBtn.MouseButton1Click:Connect(function()
+        for _, t in pairs(Tabs) do
+            t.Page.Visible = false
+            t.Btn.BackgroundColor3 = Theme.Bg
+            t.Lbl.TextColor3 = Theme.SubText
+            t.Lbl.Font = Enum.Font.GothamMedium
+            t.Icon.ImageColor3 = Theme.SubText
+        end
+        page.Visible = true
+        tabBtn.BackgroundColor3 = Theme.ControlBg
+        lbl.TextColor3 = Theme.Text
+        lbl.Font = Enum.Font.GothamBold
+        icon.ImageColor3 = Theme.Accent
+    end)
+
+    table.insert(Tabs, { Btn = tabBtn, Lbl = lbl, Icon = icon, Page = page })
+    First = false
+    return TabAPI
+end
+
+-- Canlı Arama Filtresi
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local q = string.lower(SearchBox.Text)
+    for _, item in ipairs(AllSearchableItems) do
+        item.frame.Visible = (q == "" or string.find(item.label, q, 1, true) ~= nil)
+    end
+end)
+
+-- ==========================================
+-- DOORS EXPLOITS ÇEKİRDEK MANTIKLARI (FULL + FIX)
+-- ==========================================
+local RemotesFolder = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+local GameData = ReplicatedStorage:FindFirstChild("GameData")
+local FloorVal = GameData and GameData:FindFirstChild("Floor")
+
+local ExploitState = {
+    -- Bypass
+    BypassGiggle = false,
+    BypassDupe = false,
+    BypassEyes = false,
+    BypassLookman = false,
+    BypassGloombatEggs = false,
+    BypassSeekObstructions = false,
+    BypassVacuum = false,
+    BypassKillbricks = false,
+    BypassSeekingWall = false,
+    BypassSnare = false,
+    BypassBanana = false,
+    BypassJeff = false,
+
+    -- No Attack / No Damage (Ayrı Bölüm)
+    NoAttackScreech = false,
+    NoAttackHalt = false,
+
+    -- Removals (Ayrı Bölüm)
+    RemoveHalt = false,
+    RemoveDread = false,
+    RemoveA90 = false,
+    RemoveSurge = false,
+}
+
+local SavedModules = {}
+local function SetModuleDisabled(names, disable)
+    local roots = {
+        Player:FindFirstChild("PlayerGui"),
+        Player:FindFirstChild("PlayerScripts"),
+        ReplicatedStorage
+    }
+    for _, root in ipairs(roots) do
+        if root then
+            for _, d in ipairs(root:GetDescendants()) do
+                if d:IsA("LocalScript") or d:IsA("ModuleScript") then
+                    for _, n in ipairs(names) do
+                        if d.Name == n or string.find(string.lower(d.Name), string.lower(n), 1, true) then
+                            if disable then
+                                if d:IsA("LocalScript") then
+                                    if SavedModules[d] == nil then
+                                        SavedModules[d] = d.Disabled
+                                    end
+                                    d.Disabled = true
+                                elseif d:IsA("ModuleScript") and d.Parent then
+                                    if not SavedModules[d] then
+                                        SavedModules[d] = d.Parent
+                                    end
+                                    d.Parent = nil
+                                end
+                            else
+                                if d:IsA("LocalScript") and SavedModules[d] ~= nil then
+                                    d.Disabled = SavedModules[d]
+                                    SavedModules[d] = nil
+                                elseif d:IsA("ModuleScript") and SavedModules[d] then
+                                    d.Parent = SavedModules[d]
+                                    SavedModules[d] = nil
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function ApplyExploitToObject(obj)
+    if not obj or not obj.Parent then return end
+    local n = obj.Name
+
+    if n == "GiggleCeiling" then
+        local hb = obj:FindFirstChild("Hitbox")
+        if hb and hb:IsA("BasePart") then
+            hb.CanTouch = not ExploitState.BypassGiggle
+        end
+    elseif n == "DoorFake" or n == "FakeDoor" then
+        local h = obj:FindFirstChild("Hidden")
+        if h and h:IsA("BasePart") then
+            h.CanTouch = not ExploitState.BypassDupe
+        end
+        local lk = obj:FindFirstChild("Lock")
+        if lk and lk:FindFirstChild("UnlockPrompt") then
+            lk.UnlockPrompt.Enabled = not ExploitState.BypassDupe
+        end
+    elseif string.find(string.lower(n), "gloom") and string.find(string.lower(n), "egg") then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not ExploitState.BypassGloombatEggs
+            end
+        end
+    elseif n == "SeekFloodline" or n == "SeekHand" or n == "SeekFire" or string.find(n, "SeekObstruction") then
+        if obj:IsA("BasePart") then
+            obj.CanTouch = not ExploitState.BypassSeekObstructions
+            if n == "SeekFloodline" then
+                obj.CanCollide = ExploitState.BypassSeekObstructions
+            end
+        end
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not ExploitState.BypassSeekObstructions
+                if n == "SeekFloodline" then
+                    p.CanCollide = ExploitState.BypassSeekObstructions
+                end
+            end
+        end
+    elseif n == "Bridge" or n == "SeekBridge" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanCollide = ExploitState.BypassSeekObstructions
+                p.Transparency = ExploitState.BypassSeekObstructions and 0 or 1
+            end
+        end
+    elseif n == "SideroomSpace" then
+        local col = obj:FindFirstChild("Collision")
+        if col and col:IsA("BasePart") then
+            col.CanCollide = ExploitState.BypassVacuum
+            col.CanTouch = not ExploitState.BypassVacuum
+        end
+    elseif n == "Lava" or n == "KillBrick" then
+        if obj:IsA("BasePart") then
+            obj.CanTouch = not ExploitState.BypassKillbricks
+        end
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not ExploitState.BypassKillbricks
+            end
+        end
+    elseif n == "ScaryWall" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not ExploitState.BypassSeekingWall
+                p.CanCollide = not ExploitState.BypassSeekingWall
+            end
+        end
+    elseif n == "Snare" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = not ExploitState.BypassSnare
+            end
+        end
+    elseif n == "BananaPeel" and obj:IsA("BasePart") then
+        obj.CanTouch = not ExploitState.BypassBanana
+    elseif n == "JeffTheKiller" then
+        for _, p in ipairs(obj:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanCollide = not ExploitState.BypassJeff
+                p.CanTouch = not ExploitState.BypassJeff
+            end
+        end
+        local hum = obj:FindFirstChildOfClass("Humanoid")
+        if hum and ExploitState.BypassJeff then
+            hum.Health = 0
+        end
+    end
+
+    if ExploitState.RemoveHalt and (n == "Shade" or n == "Halt") then
+        obj:Destroy()
+    end
+    if ExploitState.RemoveDread and n == "Dread" then
+        obj:Destroy()
+    end
+    if ExploitState.RemoveA90 and (n == "A90" or n == "A-90") then
+        obj:Destroy()
+    end
+    if ExploitState.RemoveSurge and (n == "Surge" or n == "SurgeMoving") then
+        obj:Destroy()
+    end
+end
+
+local function RefreshExploits()
+    for _, d in ipairs(Workspace:GetDescendants()) do
+        ApplyExploitToObject(d)
+    end
+end
+
+Workspace.DescendantAdded:Connect(function(d)
+    task.defer(function()
+        ApplyExploitToObject(d)
+    end)
+end)
+
+local function HookCamera(cam)
+    if not cam then return end
+    cam.ChildAdded:Connect(function(child)
+        if ExploitState.NoAttackScreech and child.Name == "Screech" then
+            task.wait(0.05)
+            local remotes = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+            if remotes and remotes:FindFirstChild("Screech") then
+                pcall(function()
+                    remotes.Screech:FireServer(true)
+                end)
+            end
+            if child and child.Parent then
+                child:Destroy()
+            end
+        elseif child.Name == "Shade" then
+            if ExploitState.RemoveHalt then
+                task.defer(function()
+                    if child and child.Parent then
+                        child:Destroy()
+                    end
+                end)
+            elseif ExploitState.NoAttackHalt then
+                for _, p in ipairs(child:GetDescendants()) do
+                    if p:IsA("BasePart") then
+                        p.CanTouch = false
+                        p.CanCollide = false
+                    end
+                end
+            end
+        end
+    end)
+end
+
+if Camera then
+    HookCamera(Camera)
+end
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    Camera = Workspace.CurrentCamera
+    HookCamera(Camera)
+end)
+
+RunService.Heartbeat:Connect(function()
+    if (ExploitState.BypassEyes and Workspace:FindFirstChild("Eyes")) or (ExploitState.BypassLookman and Workspace:FindFirstChild("Lookman")) then
+        local remotes = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+        if remotes and remotes:FindFirstChild("MotorReplication") then
+            local fl = (FloorVal and tostring(FloorVal.Value)) or "Hotel"
+            if fl == "Fools" or fl == "OldHotel" then
+                remotes.MotorReplication:FireServer(0, -65, 0, false)
+            else
+                remotes.MotorReplication:FireServer(-650)
+            end
+        end
+    end
+
+    if ExploitState.NoAttackHalt and Workspace:FindFirstChild("Shade") then
+        for _, p in ipairs(Workspace.Shade:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanTouch = false
+                p.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- SEKMELER & BÖLÜMLER (BYPASS / NO ATTACK / REMOVALS AYRI)
+-- ==========================================
+local ExploitsTab = Hub:CreateTab("Exploits", "shield")
+
+-- 1. BÖLÜM: BYPASS
+local BypassBox = ExploitsTab:AddGroupbox("Bypass")
+
+local bypassList = {
+    { "Bypass Giggle", "BypassGiggle" },
+    { "Bypass Dupe", "BypassDupe" },
+    { "Bypass Eyes", "BypassEyes" },
+    { "Bypass Lookman", "BypassLookman" },
+    { "Bypass Gloombat Eggs", "BypassGloombatEggs" },
+    { "Bypass Seek Obstructions", "BypassSeekObstructions" },
+    { "Bypass Vacuum", "BypassVacuum" },
+    { "Bypass Killbricks", "BypassKillbricks" },
+    { "Bypass Seeking Wall", "BypassSeekingWall" },
+    { "Bypass Snare", "BypassSnare" },
+    { "Bypass Banana", "BypassBanana" },
+    { "Bypass Jeff", "BypassJeff" },
+}
+
+for _, item in ipairs(bypassList) do
+    BypassBox:AddToggle(item[1], false, function(v)
+        ExploitState[item[2]] = v
+        RefreshExploits()
+    end)
+end
+
+-- 2. BÖLÜM: NO ATTACK (Bypass'lardan Ayrı)
+local NoAttackBox = ExploitsTab:AddGroupbox("No Attack")
+
+NoAttackBox:AddToggle("No Attack Screech", false, function(v)
+    ExploitState.NoAttackScreech = v
+    SetModuleDisabled({ "Screech" }, v)
+end)
+
+NoAttackBox:AddToggle("No Attack Halt", false, function(v)
+    ExploitState.NoAttackHalt = v
+    SetModuleDisabled({ "Shade", "Halt" }, v)
+    RefreshExploits()
+end)
+
+-- 3. BÖLÜM: REMOVALS (Ayrı Bölüm)
+local RemovalsBox = ExploitsTab:AddGroupbox("Removals")
+
+RemovalsBox:AddToggle("Remove The Halt", false, function(v)
+    ExploitState.RemoveHalt = v
+    SetModuleDisabled({ "Shade", "Halt" }, v)
+    RefreshExploits()
+end)
+
+RemovalsBox:AddToggle("Remove The Dread", false, function(v)
+    ExploitState.RemoveDread = v
+    SetModuleDisabled({ "Dread" }, v)
+    RefreshExploits()
+end)
+
+RemovalsBox:AddToggle("Remove The A-90", false, function(v)
+    ExploitState.RemoveA90 = v
+    SetModuleDisabled({ "A90", "A-90" }, v)
+    RefreshExploits()
+end)
+
+RemovalsBox:AddToggle("Remove The Surge", false, function(v)
+    ExploitState.RemoveSurge = v
+    SetModuleDisabled({ "Surge" }, v)
+    RefreshExploits()
+end)
+
+-- Bilgi Sekmesi
+local InfoTab = Hub:CreateTab("Info", "info")
+local InfoBox = InfoTab:AddGroupbox("DarkNess Hub")
+InfoBox:AddLine("Obsidiansiz Custom UI - Sekil Ok Surukleme Ikonlu - WalkSpeed Yok", true)
+InfoBox:AddLine("Bypass, No Attack ve Removals tamamen ayri kutularda hazir.")
+InfoBox:AddSeparator()
+InfoBox:AddButton("Refresh Workspace Objects", function()
+    RefreshExploits()
+end)
+
+_G.DarkNessHub = Hub
+return Hub
